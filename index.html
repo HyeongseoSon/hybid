@@ -28,10 +28,10 @@ body{
 .tgl{cursor:pointer;user-select:none;margin-left:8px;padding:0 6px;background:#4a6b90;
   border:1px solid #16283f;font-weight:bold;font-size:11px;color:#fff}
 .tgl:hover{background:#5c82ab}
-.split .l.fold{width:34px;min-width:34px;flex:0 0 34px;overflow:hidden}
-.split .l.fold .tw,.split .l.fold .r{display:none}
-.split .r.fold{flex:0 0 36px;min-width:36px;overflow:hidden}
-.split .r.fold .box,.split .r.fold .r{display:none}
+.split.noR > .r{display:none}
+.split.noR > .l{width:100%;flex:1 1 auto}
+.split.noL > .l{display:none}
+.split.noL > .r{flex:1 1 auto}
 .bv{border:2px solid;border-color:#fff var(--line) var(--line) #fff}
 .bv-in{border:2px solid;border-color:var(--line) #fff #fff var(--line)}
 
@@ -316,13 +316,13 @@ code{background:#eceff2;padding:1px 4px;font-family:Consolas,monospace;font-size
     <div class="l">
       <div class="ptitle"><span>▣ 공고 선택</span>
         <span class="r" id="dcount">0</span>
-        <span class="tgl" id="tglL" title="목록 접기/펼치기">◀</span></div>
+        <span class="tgl" id="tglDetail" title="판정 패널 접기/펼치기">판정패널 ▶</span></div>
       <div class="tw" style="height:520px"><table class="g"><tbody id="dlist"></tbody></table></div>
     </div>
     <div class="r">
       <div class="ptitle"><span>▣ 적격심사 판정 결과</span>
         <span class="r" id="dno">-</span>
-        <span class="tgl" id="tglR" title="판정 패널 접기/펼치기">▶</span></div>
+        <span class="tgl" id="tglList" title="공고 목록 접기/펼치기">◀ 목록</span></div>
       <div class="box" id="dpane" style="height:520px;overflow:auto">
         <div style="padding:30px;text-align:center;color:#6b747d">좌측에서 공고를 선택하세요.</div>
       </div>
@@ -483,6 +483,7 @@ const OPS = {
 };
 const OP_RGN = 'getBidPblancListInfoPrtcptPsblRgn02';
 const OP_LIC = 'getBidPblancListInfoLicenseLimit02';
+const OP_JNT = 'getBidPblancJntcontrctDutyRgnListInfo02';   // 공동도급의무지역
 
 const PROXY = [
   u => u,
@@ -732,6 +733,25 @@ function judge(b){
     indOk='wa'; c.push(['업종·면허','wa','업종제한 있음 / 제한업종 미수신 — 공고명 기준 관련 업역 추정, 확인 필요']); }
   else { indOk='wa'; c.push(['업종·면허','wa','제한업종 정보 미수신 — 공고문 확인 필요']); }
 
+  /* ②-2 지역의무공동도급 — 해당 지역 업체와 공동수급이 법적으로 강제되는 공고 */
+  const jntY  = (b.rgnDutyJntcontrctYn||'').trim()==='Y';
+  const jntRt = (b.rgnDutyJntcontrctRt||'').trim();
+  const jntRgn= (b._jntRgn || [b.jntcontrctDutyRgnNm1,b.jntcontrctDutyRgnNm2,b.jntcontrctDutyRgnNm3]
+                  .filter(Boolean).join(', ') || siteRgn || '').trim();
+  let jntOk = 'ok';
+  if(jntY){
+    if(jntRgn && jntRgn.includes(myRgn)){
+      jntOk='ok';
+      c.push(['공동도급의무','ok',
+        `지역의무공동도급 대상이나 의무지역 '${esc(jntRgn)}'에 본사(${myRgn}) 해당 — 주관사 참여 가능`]);
+    } else {
+      jntOk='wa';
+      c.push(['공동도급의무','wa',
+        `지역의무공동도급 공고 — ${esc(jntRgn||'현장 소재지')} 소재 업체와 공동수급 필수`
+        + (jntRt?` (의무지분 ${jntRt}%)`:'') + ` / 단독 참가 불가`]);
+    }
+  }
+
   /* ③ 시공능력액 + 공동수급 가능 여부 */
   const jv = (b.cmmnSpldmdMethdNm||'').trim();
   const jvNo = /불허/.test(jv);
@@ -775,10 +795,10 @@ function judge(b){
   /* 종합 */
   let grade;
   if(rgnOk==='no' || indOk==='no' || due==='no' || cap==='no') grade='X';
-  else if(rgnOk==='ok' && indOk==='ok' && cap==='ok' && rec==='ok' && due==='ok') grade='A';
+  else if(rgnOk==='ok' && indOk==='ok' && jntOk==='ok' && cap==='ok' && rec==='ok' && due==='ok') grade='A';
   else grade='B';
 
-  return { grade, checks:c, amt, dd, share, lwlt:lw, jvNo };
+  return { grade, checks:c, amt, dd, share, lwlt:lw, jvNo, jntY, jntRt, jntRgn };
 }
 const GRADE_LABEL = { A:['적격','t-ok'], B:['조건부','t-wa'], X:['부적격','t-gy'] };
 
@@ -987,6 +1007,26 @@ async function fetchAll(){
       log(`지역 조회 완료 — 지역제한 ${lmt}건 / 제한없음 ${free}건${miss?` / 조회실패 ${miss}건`:''}`);
     }
 
+    // 공동도급의무지역 보강 — 지역의무공동도급(Y) 공고
+    const jntT = RAW.filter(b=>(b.rgnDutyJntcontrctYn||'').trim()==='Y').slice(0,40);
+    if(jntT.length){
+      log(`지역의무공동도급 공고 ${jntT.length}건 — 의무지역 조회…`);
+      let jc=0;
+      for(const b of jntT){
+        try{
+          const r = await callApi(OP_JNT, { pageNo:1, numOfRows:9, inqryDiv:2,
+            bidNtceNo:b.bidNtceNo, bidNtceOrd:b.bidNtceOrd||'000' });
+          const ri = items(r);
+          if(ri.length){
+            b._jntRgn = ri.map(x=>x.JntcontrctDutyRgnNm||x.jntcontrctDutyRgnNm).filter(Boolean).join(', ');
+            if(!b.rgnDutyJntcontrctRt && ri[0].rgnDutyJntcontrctRt) b.rgnDutyJntcontrctRt=ri[0].rgnDutyJntcontrctRt;
+            if(b._jntRgn) jc++;
+          }
+        }catch(e){}
+      }
+      log(`의무지역 조회 완료 — ${jc}/${jntT.length}건 수신`);
+    }
+
     // 면허제한 보강 — 업종제한(Y)인데 제한업종이 안 넘어온 공고만
     const licT = RAW.filter(b=>{
       if(b.mainCnsttyNm) return false;                       // 이미 주공종 있음
@@ -1110,11 +1150,21 @@ function renderDList(){
     $('#dno').textContent = '-'; SELECTED = null;
     return;
   }
+  const wide = !!document.querySelector('#s-detail .split.noR');
   $('#dlist').innerHTML = VIEW.map((b,i)=>{
-    const gl=GRADE_LABEL[b._j.grade];
-    return `<tr class="g${b._j.grade}" data-i="${i}">
-      <td class="bar">${b._j.grade==='X'?'·':b._j.grade}</td>
-      <td class="nm">${esc((b.bidNtceNm||'').slice(0,42))}</td>
+    const j=b._j, gl=GRADE_LABEL[j.grade];
+    const dd = j.dd==null?'—':(j.dd<0?'마감':`D-${j.dd}`);
+    return `<tr class="g${j.grade}" data-i="${i}">
+      <td class="bar">${j.grade==='X'?'·':j.grade}</td>
+      <td class="nm">${esc((b.bidNtceNm||'').slice(0, wide?70:40))}${j.jntY?' <span class="tag t-wa">의무공동도급</span>':''}</td>
+      ${wide?`<td>${esc(b._biz||'')}</td>
+      <td>${esc((b.ntceInsttNm||'').slice(0,20))}</td>
+      <td class="num">${won(j.amt)}</td>
+      <td class="num">${j.lwlt?j.lwlt+'%':'—'}</td>
+      <td>${esc((b._rgn||b.cnstrtsiteRgnNm||'—').slice(0,12))}</td>
+      <td>${fmtDt(b.bidClseDt||b.opengDt)}</td>
+      <td class="dday ${j.dd!=null&&j.dd<=3?'hot':''}">${dd}</td>
+      <td><span class="st st${b._st||0}">${STATUS[b._st||0]}</span></td>`:''}
       <td><span class="tag ${gl[1]}">${gl[0]}</span></td></tr>`;
   }).join('');
   $$('#dlist tr').forEach(tr=>tr.onclick=()=>select(+tr.dataset.i));
@@ -1165,6 +1215,7 @@ function select(i){
     <div class="drow"><span class="dk">현장지역</span><span class="dv">${esc(b.cnstrtsiteRgnNm||'—')}${b.rgnLmtBidLocplcJdgmBssNm?' / 판단기준: '+esc(b.rgnLmtBidLocplcJdgmBssNm):''}</span></div>
     <div class="drow"><span class="dk">참가지역</span><span class="dv">${esc(b._rgn||'(보강조회 미수신)')}</span></div>
     <div class="drow"><span class="dk">공동수급</span><span class="dv">${esc(b.cmmnSpldmdMethdNm||'—')}</span></div>
+    ${j.jntY?`<div class="drow"><span class="dk">의무공동도급</span><span class="dv"><b style="color:#b06f00">해당</b> — 의무지역 ${esc(j.jntRgn||'(조회중)')}${j.jntRt?` / 의무지분 ${esc(j.jntRt)}%`:''}</span></div>`:''}
     <div class="drow"><span class="dk">입찰마감</span><span class="dv">${fmtDt(b.bidClseDt)}</span></div>
     <div class="drow"><span class="dk">개찰일시</span><span class="dv">${fmtDt(b.opengDt)}</span></div>
     <div class="drow"><span class="dk">담당자</span><span class="dv">${esc(b.ntceInsttOfclNm||'—')} ${esc(b.ntceInsttOfclTelNo||'')}</span></div>
@@ -1373,15 +1424,26 @@ $$('.chip[data-days]').forEach(c=>c.onclick=()=>{
 });
 
 /* 좌·우 패널 접기 */
-ON('#tglL','onclick',()=>{
-  const el = document.querySelector('#s-detail .l'); if(!el) return;
-  el.classList.toggle('fold');
-  $('#tglL').textContent = el.classList.contains('fold') ? '▶' : '◀';
+/* 접기 — 접힌 쪽은 숨고, 남은 패널 헤더의 버튼으로 되돌린다 (버튼이 사라지지 않음) */
+function foldSync(){
+  const sp = document.querySelector('#s-detail .split'); if(!sp) return;
+  const noR = sp.classList.contains('noR'), noL = sp.classList.contains('noL');
+  const d=$('#tglDetail'), l=$('#tglList');
+  if(d) d.textContent = noR ? '판정패널 ◀' : '판정패널 ▶';
+  if(l) l.textContent = noL ? '목록 ▶'   : '◀ 목록';
+  if(noR) renderDList();          // 목록 전체폭 → 상세 컬럼까지 표시
+}
+ON('#tglDetail','onclick',()=>{
+  const sp = document.querySelector('#s-detail .split'); if(!sp) return;
+  sp.classList.remove('noL');
+  sp.classList.toggle('noR');
+  foldSync();
 });
-ON('#tglR','onclick',()=>{
-  const el = document.querySelector('#s-detail .r'); if(!el) return;
-  el.classList.toggle('fold');
-  $('#tglR').textContent = el.classList.contains('fold') ? '◀' : '▶';
+ON('#tglList','onclick',()=>{
+  const sp = document.querySelector('#s-detail .split'); if(!sp) return;
+  sp.classList.remove('noR');
+  sp.classList.toggle('noL');
+  foldSync();
 });
 $('#btnFil').onclick   = applyFilter;
 ON('#srch','onkeydown',e=>{ if(e.key==='Enter') applyFilter(); });

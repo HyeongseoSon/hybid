@@ -237,6 +237,11 @@ code{background:#eceff2;padding:1px 4px;font-family:Consolas,monospace;font-size
       <span class="chip on" data-biz="Cnstwk">공사</span>
       <span class="chip on" data-biz="Servc">용역</span>
       <span class="chip on" data-biz="Thng">물품</span>
+      <label class="lb" style="margin-left:10px">수집모드</label>
+      <select class="f" id="mode" style="min-width:250px">
+        <option value="precise" selected>정밀 — 업종·보유품목 지정조회 (권장)</option>
+        <option value="broad">전체 — 전건 조회 후 키워드 필터</option>
+      </select>
       <label class="lb" style="margin-left:10px">건수/페이지</label>
       <select class="f" id="rows"><option>100</option><option selected>200</option><option>300</option></select>
     </div>
@@ -507,6 +512,8 @@ let FILTER = { grade:'all', rgnOnly:false };
 
 /* ---------- 유틸 ---------- */
 const $ = s => document.querySelector(s);
+const V = (sel, dflt='') => { const e=document.querySelector(sel); return e ? e.value : dflt; };
+const ON = (sel, ev, fn) => { const e=document.querySelector(sel); if(e) e[ev]=fn; };
 const $$ = s => [...document.querySelectorAll(s)];
 const won = n => (n==null||n===''||isNaN(n)) ? '—' : Number(n).toLocaleString('ko-KR');
 const esc = s => String(s==null?'':s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -777,12 +784,12 @@ const GRADE_LABEL = { A:['적격','t-ok'], B:['조건부','t-wa'], X:['부적격
 
 /* ---------- API 호출 ---------- */
 async function callApi(op, params){
-  const key = $('#apikey').value.trim();
+  const key = V('#apikey').trim();
   if(!key) throw new Error('인증키가 입력되지 않았습니다.');
   const q = new URLSearchParams({ serviceKey:key, type:'json', ...params });
   const url = `${API_BASE}/${op}?${q}`;
   // 한 번 성공한 경로를 기억해 재사용 (매 호출마다 실패-재시도하지 않도록)
-  const pi = (WORKING_ROUTE!==null) ? WORKING_ROUTE : +$('#proxy').value;
+  const pi = (WORKING_ROUTE!==null) ? WORKING_ROUTE : (+V('#proxy','1')||0);
   const order = [pi, ...[0,1,2].filter(i=>i!==pi)];
   let lastErr;
   for(const i of order){
@@ -840,7 +847,7 @@ async function fetchAll(){
   RAW = []; VIEW = []; SELECTED = null;
   $('#dpane').innerHTML = '<div style="padding:30px;text-align:center;color:#6b747d">수집 중…</div>';
   try{
-    const rows = $('#rows').value;
+    const rows = V('#rows','200');
     const bizs = $$('.chip[data-biz].on').map(e=>e.dataset.biz);
     if(!bizs.length) throw new Error('업무구분을 1개 이상 선택하세요.');
     if(!$('#dtFrom').value || !$('#dtTo').value) throw new Error('조회기간을 입력하세요.');
@@ -876,7 +883,7 @@ async function fetchAll(){
       return {arr, total};
     }
 
-    const MODE = $('#mode').value;
+    const MODE = V('#mode','precise');
     let call=0, rawTotal=0;
 
     if(MODE==='precise'){
@@ -1339,14 +1346,14 @@ $$('.chip[data-fil]').forEach(c=>c.onclick=()=>{
   }
   applyFilter();
 });
-$('#btnFetch').onclick = fetchAll;
+ON('#btnFetch','onclick',fetchAll);
 $('#btnDemo').onclick  = runDemo;
-$('#btnCsv').onclick   = ()=>exportCsv(false);
-$('#btnStarCsv').onclick = ()=>exportCsv(true);
-$('#btnShare').onclick = makeShareLink;
+ON('#btnCsv','onclick',()=>exportCsv(false));
+ON('#btnStarCsv','onclick',()=>exportCsv(true));
+ON('#btnShare','onclick',makeShareLink);
 
 /* 수집모드 전환 */
-$('#mode').onchange = ()=>{
+ON('#mode','onchange',()=>{
   const pr = $('#mode').value==='precise';
   $('#kw').disabled = pr;
   $('#kw').style.opacity = pr ? .45 : 1;
@@ -1354,7 +1361,7 @@ $('#mode').onchange = ()=>{
   log(pr
     ? '정밀모드 — 공사·용역은 업종명(정보통신공사업), 물품은 보유 품목코드 3종으로 API에 직접 조건을 걸어 조회합니다.'
     : '전체모드 — 전건을 받아 키워드로 거릅니다. 호출량이 크고 페이지 상한으로 누락이 생길 수 있습니다.');
-};
+});
 
 /* 기간 프리셋 */
 $$('.chip[data-days]').forEach(c=>c.onclick=()=>{
@@ -1367,23 +1374,23 @@ $$('.chip[data-days]').forEach(c=>c.onclick=()=>{
 });
 
 /* 좌·우 패널 접기 */
-$('#tglL').onclick = ()=>{
-  const el = document.querySelector('#s-detail .l');
+ON('#tglL','onclick',()=>{
+  const el = document.querySelector('#s-detail .l'); if(!el) return;
   el.classList.toggle('fold');
   $('#tglL').textContent = el.classList.contains('fold') ? '▶' : '◀';
-};
-$('#tglR').onclick = ()=>{
-  const el = document.querySelector('#s-detail .r');
+});
+ON('#tglR','onclick',()=>{
+  const el = document.querySelector('#s-detail .r'); if(!el) return;
   el.classList.toggle('fold');
   $('#tglR').textContent = el.classList.contains('fold') ? '◀' : '▶';
-};
+});
 $('#btnFil').onclick   = applyFilter;
-$('#srch').onkeydown   = e=>{ if(e.key==='Enter') applyFilter(); };
-$('#btnRejudge').onclick = ()=>{ if(RAW.length){ RAW.forEach(b=>b._j=judge(b)); applyFilter(); renderStat(); log('판정 파라미터 변경 — 재판정 완료'); } };
-$('#btnSaveKey').onclick = ()=>{
+ON('#srch','onkeydown',e=>{ if(e.key==='Enter') applyFilter(); });
+ON('#btnRejudge','onclick',()=>{ if(RAW.length){ RAW.forEach(b=>b._j=judge(b)); applyFilter(); renderStat(); log('판정 파라미터 변경 — 재판정 완료'); } });
+ON('#btnSaveKey','onclick',()=>{
   try{ localStorage.setItem('hybid_key', $('#apikey').value.trim()); log('인증키를 브라우저에 저장했습니다. (외부 전송 없음)'); }
   catch(e){ log('localStorage 사용 불가 — 키가 저장되지 않습니다.','w'); }
-};
+});
 
 /* ---------- 초기화 ---------- */
 (function init(){
@@ -1394,9 +1401,9 @@ $('#btnSaveKey').onclick = ()=>{
     const n=localStorage.getItem('hybid_name'); if(n) $('#myName').value=n;
     const r=localStorage.getItem('hybid_role'); if(r) $('#myRole').value=r;
   }catch(e){}
-  $('#myName').onchange=()=>{ try{localStorage.setItem('hybid_name',$('#myName').value)}catch(e){} };
-  $('#myRole').onchange=()=>{ try{localStorage.setItem('hybid_role',$('#myRole').value)}catch(e){} };
-  $('#kw').disabled = true; $('#kw').style.opacity=.45; $('#kwLb').style.opacity=.45;
+  ON('#myName','onchange',()=>{ try{localStorage.setItem('hybid_name',V('#myName'))}catch(e){} });
+  ON('#myRole','onchange',()=>{ try{localStorage.setItem('hybid_role',V('#myRole'))}catch(e){} });
+  try{ $('#kw').disabled = true; $('#kw').style.opacity=.45; $('#kwLb').style.opacity=.45; }catch(e){}
   if(openShared()) return;
   log('HY-BID 초기화 완료. 인증키 입력 후 [실시간 수집]을 실행하거나, [데모 데이터로 실행]으로 먼저 동작을 확인하세요.');
   log(`회사 기준값 — 시평액 ${won(CO.sipyung)} / 3년실적 ${won(CO.rec3)} / 소재지 ${CO.region} / 업종 ${CO.industry}`);

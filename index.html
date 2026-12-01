@@ -874,13 +874,13 @@ async function fetchAll(){
         const body = await callApi(op, Object.assign({
           pageNo:page, numOfRows:999, inqryDiv:1, inqryBgnDt:bgn, inqryEndDt:end
         }, extra||{}));
-        const arr = items(body);
-        all.push(...arr);
+        const got = items(body);
+        all.push(...got);
         total = Number(body.totalCount||0);
-        if(!arr.length || all.length>=total) break;
+        if(!got.length || all.length>=total) break;
         page++;
       }
-      return {arr, total};
+      return { arr: all, total };
     }
 
     const MODE = V('#mode','precise');

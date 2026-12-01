@@ -943,7 +943,6 @@ async function fetchAll(){
     }
 
     if(!RAW.length) throw new Error('수집된 공고가 0건입니다. 조회기간·업무구분을 확인하세요.');
-    if(trunc) log(`주의: ${trunc}개 구간에서 공고가 페이지당 ${rows}건을 초과해 일부만 수신했습니다. 기간을 좁히거나 건수/페이지를 늘리세요.`,'w');
 
     // 키워드 선별 — 전체모드에서만 적용 (정밀모드는 이미 업종·품목으로 좁혀짐)
     const kws = $('#kw').value.split(',').map(s=>s.trim()).filter(Boolean);

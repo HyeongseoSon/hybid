@@ -30,8 +30,6 @@ body{
 .tgl:hover{background:#5c82ab}
 .split.noR > .r{display:none}
 .split.noR > .l{width:100%;flex:1 1 auto}
-.split.noL > .l{display:none}
-.split.noL > .r{flex:1 1 auto}
 .bv{border:2px solid;border-color:#fff var(--line) var(--line) #fff}
 .bv-in{border:2px solid;border-color:var(--line) #fff #fff var(--line)}
 
@@ -55,8 +53,8 @@ body{
 
 .screen{display:none;padding:7px;flex:1;min-height:0;overflow:auto}
 .screen.on{display:block}
-.screen#s-list,.screen#s-detail{overflow:hidden}
-.screen#s-list.on,.screen#s-detail.on{display:flex;flex-direction:column}
+.screen#s-list,.screen#s-detail,.screen#s-bid{overflow:hidden}
+.screen#s-list.on,.screen#s-detail.on,.screen#s-bid.on{display:flex;flex-direction:column}
 #s-list .tw{flex:1;min-height:0}
 #s-detail .split{flex:1;min-height:0}
 #s-detail .l,#s-detail .r{display:flex;flex-direction:column;min-height:0}
@@ -106,11 +104,25 @@ table.g td.nm{white-space:normal;min-width:260px;max-width:420px}
 .num{text-align:right;font-family:Consolas,Menlo,monospace}
 
 /* 등급 좌측 바 (색 최소화) */
-td.bar{border-left:4px solid transparent;font-weight:bold;text-align:center;width:30px}
-tr.gA td.bar{border-left-color:var(--ok)}
-tr.gB td.bar{border-left-color:var(--warn)}
-tr.gX td.bar{border-left-color:#aab2ba;color:#79828b}
-tr.gX td{color:#79828b}
+td.bar{border-left:5px solid transparent;font-weight:bold;text-align:center;width:30px;font-size:12px}
+/* 적격 — 초록 계열로 눈에 띄게 */
+table.g tbody tr.gA{background:#e4f6ea}
+table.g tbody tr.gA:nth-child(even){background:#dcf1e3}
+table.g tbody tr.gA:hover{background:#cfeada}
+tr.gA td.bar{border-left-color:#1b7a43;background:#1b7a43;color:#fff}
+tr.gA td.nm{font-weight:bold;color:#14532f}
+/* 조건부 — 호박 계열 */
+table.g tbody tr.gB{background:#fdf5e0}
+table.g tbody tr.gB:nth-child(even){background:#fbf0d4}
+table.g tbody tr.gB:hover{background:#f7e8c2}
+tr.gB td.bar{border-left-color:#b0820a;background:#b0820a;color:#fff}
+tr.gB td.nm{color:#5c4405}
+/* 부적격 — 흐리게 */
+table.g tbody tr.gX{background:#f7f8f9}
+table.g tbody tr.gX:nth-child(even){background:#f2f4f6}
+tr.gX td.bar{border-left-color:#c2c9d0;color:#9aa3ab}
+tr.gX td{color:#8a939b}
+table.g tbody tr.sel{box-shadow:inset 0 0 0 2px #24405f}
 
 .tag{display:inline-block;padding:0 5px;font-size:10.5px;font-weight:bold;border:1px solid;
   background:#fff;line-height:15px}
@@ -143,6 +155,7 @@ tr.gX td{color:#79828b}
 
 /* 타일 */
 .tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:8px}
+#s-bid .tiles{grid-template-columns:repeat(6,1fr)}
 .tile{background:linear-gradient(180deg,#eef1f4,#d3d9df);padding:7px 9px;
   border:2px solid;border-color:#fff var(--line) var(--line) #fff}
 .tile .k{font-size:11px;font-weight:bold;color:#3c4c5c}
@@ -186,6 +199,20 @@ h4.sc{font-size:11.5px;color:var(--navy);margin:8px 0 4px;padding-bottom:2px;bor
 textarea.f{padding:4px 6px;font-size:12px;background:#fff;font-family:inherit;width:100%;resize:vertical;
   border:2px solid;border-color:var(--line) #fff #fff var(--line)}
 .g2b{background:#1b7a43;color:#fff;padding:0 4px;font-size:10px;font-weight:bold;border:1px solid #14532f}
+/* ===== 투찰분석 ===== */
+.lgd{display:flex;gap:14px;padding:4px 2px 0;font-size:11px;color:#3c4c5c;font-weight:bold}
+.lgd i{display:inline-block;width:14px;height:8px;margin-right:4px}
+.calc{background:#101c2b;color:#dbe7f2;padding:8px 10px;font-size:12px;line-height:1.75;
+  border:2px solid;border-color:var(--line) #fff #fff var(--line);min-height:92px}
+.calc b{color:#ffd24d;font-family:Consolas,monospace;font-size:14px}
+.calc .ok{color:#8fe3a0}.calc .sm{font-size:10.5px;color:#8fa6bd}
+.gapP{color:#1b7a43;font-weight:bold}.gapM{color:#b03030;font-weight:bold}
+th.srt{cursor:pointer;user-select:none}
+th.srt:hover{background:linear-gradient(180deg,#5c82ab,#3a5a82)}
+.gbar{position:relative;height:13px;background:#eef1f4;border:1px solid #cdd4da}
+.gbar>i{position:absolute;top:0;bottom:0;display:block}
+.gbar>u{position:absolute;top:-1px;bottom:-1px;left:50%;width:1px;background:#7c8792}
+.near{background:#fff6cc !important}
 code{background:#eceff2;padding:1px 4px;font-family:Consolas,monospace;font-size:11px}
 </style>
 </head>
@@ -202,8 +229,9 @@ code{background:#eceff2;padding:1px 4px;font-family:Consolas,monospace;font-size
   <div class="navbtn" data-s="list">② 공고목록</div>
   <div class="navbtn" data-s="detail">③ 적격판정</div>
   <div class="navbtn" data-s="company">④ 기업정보</div>
-  <div class="navbtn" data-s="stat">⑤ 통계</div>
-  <div class="navbtn" data-s="help">⑥ 도움말</div>
+  <div class="navbtn" data-s="bid">⑤ 투찰분석</div>
+  <div class="navbtn" data-s="stat">⑥ 현황</div>
+  <div class="navbtn" data-s="help">⑦ 안내</div>
 </div>
 
 <!-- ============ ① 설정·수집 ============ -->
@@ -322,7 +350,7 @@ code{background:#eceff2;padding:1px 4px;font-family:Consolas,monospace;font-size
     <div class="r">
       <div class="ptitle"><span>▣ 적격심사 판정 결과</span>
         <span class="r" id="dno">-</span>
-        <span class="tgl" id="tglList" title="공고 목록 접기/펼치기">◀ 목록</span></div>
+</div>
       <div class="box" id="dpane" style="height:520px;overflow:auto">
         <div style="padding:30px;text-align:center;color:#6b747d">좌측에서 공고를 선택하세요.</div>
       </div>
@@ -392,7 +420,69 @@ code{background:#eceff2;padding:1px 4px;font-family:Consolas,monospace;font-size
   </div>
 </div>
 
-<!-- ============ ⑤ 통계 ============ -->
+<!-- ============ ⑤ 투찰분석 ============ -->
+<div class="screen" id="s-bid">
+  <div class="tiles" id="bidTiles"></div>
+
+  <div class="ptitle"><span>▣ 사정률 추이 — 낙찰사정률 vs 한영 투찰사정률</span>
+    <span class="r">
+      <select class="f" id="bdRange" style="font-size:11px;padding:1px 4px">
+        <option value="30">최근 30건</option><option value="60" selected>최근 60건</option>
+        <option value="0">전체</option>
+      </select>
+    </span></div>
+  <div class="box" style="padding:6px">
+    <div id="bdChart"></div>
+    <div class="lgd">
+      <span><i style="background:#1b4f8a"></i>낙찰사정률</span>
+      <span><i style="background:#c0392b"></i>한영 투찰사정률</span>
+      <span><i style="background:#d8e4ef;border:1px solid #9bb3cc"></i>갭(차이)</span><span style="margin-left:auto;font-weight:normal;color:#5a6b7c">드래그=구간 확대 · 휠=축소/확대 · 더블클릭=전체</span>
+    </div>
+  </div>
+
+  <div style="display:flex;gap:6px;margin-top:6px">
+    <div style="flex:1">
+      <div class="ptitle"><span>▣ 사정률 갭 분포</span><span class="r">낙찰 − 투찰 (%p)</span></div>
+      <div class="box" style="padding:6px"><div id="bdHist"></div>
+        <div class="note" style="padding:3px 2px">※ <b>음수</b>=한영이 높게 씀(과대예측) · <b>양수</b>=낮게 씀(과소예측)</div>
+      </div>
+    </div>
+    <div style="flex:1">
+      <div class="ptitle"><span>▣ 월별 평균 갭</span><span class="r">시기별 예측 정확도</span></div>
+      <div class="box" style="padding:6px"><div id="bdMonth"></div>
+        <div class="note" style="padding:3px 2px">※ 0선 <b>위(초록)</b>=낮게 씀 · <b>아래(빨강)</b>=높게 씀. 0에 가까울수록 정확</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="ptitle" style="margin-top:6px"><span>▣ 투찰 이력</span>
+    <span class="r" style="display:flex;gap:4px;align-items:center">
+      <input class="f" id="bdSrch" style="width:150px;font-size:11px;padding:1px 5px" placeholder="공고명 검색">
+      <span class="chip on" data-bf="all" style="padding:1px 8px">전체</span>
+      <span class="chip" data-bf="near" style="padding:1px 8px">근접</span>
+      <span class="chip" data-bf="over" style="padding:1px 8px">과대</span>
+      <span class="chip" data-bf="under" style="padding:1px 8px">과소</span>
+      <span class="sb" id="bdCnt" style="margin-left:4px">-</span>
+    </span></div>
+  <div class="tw" style="flex:1;min-height:200px">
+    <table class="g">
+      <thead><tr>
+        <th class="srt" data-sk="0" style="width:84px">일자</th>
+        <th class="srt" data-sk="1">공고명</th>
+        <th class="srt" data-sk="2" style="width:92px">낙찰사정률</th>
+        <th class="srt" data-sk="3" style="width:92px">한영 투찰</th>
+        <th class="srt" data-sk="g" style="width:76px">갭(%p)</th>
+        <th style="width:150px">갭 시각화</th>
+        <th class="srt" data-sk="4" style="width:120px">기초금액</th>
+        <th style="width:58px">평가</th>
+      </tr></thead>
+      <tbody id="bdBody"></tbody>
+    </table>
+  </div>
+  <div class="note">※ (주)한영정보통신 실제 투찰 이력 123건 · 사정률 소수점 4자리 · 열 제목을 클릭하면 정렬됩니다.</div>
+</div>
+
+<!-- ============ ⑥ 현황 ============ -->
 <div class="screen" id="s-stat">
   <div class="tiles">
     <div class="tile"><div class="k">수집 공고</div><div class="v" id="k1">0</div><div class="s">전체 건수</div></div>
@@ -401,7 +491,7 @@ code{background:#eceff2;padding:1px 4px;font-family:Consolas,monospace;font-size
     <div class="tile"><div class="k">조건부</div><div class="v" id="k4">0</div><div class="s">확인 필요</div></div>
     <div class="tile"><div class="k">마감 D-3 이내</div><div class="v" id="k5">0</div><div class="s">긴급</div></div>
   </div>
-  <div class="ptitle"><span>▣ 추정가격 구간별 분포 (적격 공고)</span></div>
+  <div class="ptitle"><span>▣ 추정가격 구간별 분포</span><span class="r">적격·조건부 공고 기준</span></div>
   <div class="box"><div class="hist" id="hist"></div>
     <div class="note">※ 시공능력액 150.1억 기준 — 추정가격이 시평액을 초과하는 공고는 단독 참가가 제한되어 공동수급 검토 대상입니다.</div>
   </div>
@@ -413,50 +503,50 @@ code{background:#eceff2;padding:1px 4px;font-family:Consolas,monospace;font-size
 
 <!-- ============ ⑥ 도움말 ============ -->
 <div class="screen" id="s-help">
-  <div class="ptitle"><span>▣ 시스템 개요 및 사용법</span></div>
+  <div class="ptitle"><span>▣ HY-BID 안내</span><span class="r">(주)한영정보통신 입찰 지원 시스템</span></div>
   <div class="box">
-    <h4 class="sc">1. 과제 개요</h4>
-    <div class="note">
-      <b>과제주제</b> : 나라장터 입찰공고정보를 이용한 정보통신공사업 <b>적격심사 참가자격 자동판정 및 지역제한 필터링 서비스</b><br>
-      <b>과제개요</b> : 조달청 나라장터 OpenAPI(입찰공고정보서비스)로 공사·용역·물품 입찰공고를 실시간 수집하고,
-      자사(한영정보통신)의 시공능력액·3년실적·보유업종·본사소재지를 기준으로 <b>참가가능 공고만 자동 선별</b>하여
-      담당자와 선임이 한 화면에서 검토·분담할 수 있도록 제공<br>
-      <b>관련업무</b> : 입찰공고 검색·참가자격 검토 및 투찰 의사결정 지원
+    <div class="note" style="font-size:12px;line-height:1.8">
+      나라장터 입찰공고를 실시간으로 받아와, <b>한영정보통신이 실제로 참가할 수 있는 공고만</b> 자동으로 가려냅니다.
+      시공능력액·3년실적·보유업종·본사소재지·보유 품목코드를 기준으로 판정하며,
+      판정 근거를 함께 보여주어 담당자와 실장이 같은 화면에서 검토·분담할 수 있습니다.
     </div>
-    <h4 class="sc">2. 활용 데이터</h4>
-    <div class="note">
-      · 조달청_나라장터 입찰공고정보서비스 (data.go.kr 15129394) — REST / JSON<br>
-      · End Point : <code>https://apis.data.go.kr/1230000/ad/BidPublicInfoService02</code><br>
-      · 사용 오퍼레이션<br>
-      &nbsp;&nbsp;- <code>getBidPblancListInfoCnstwkPPSSrch</code> 나라장터검색조건에 의한 입찰공고공사조회<br>
-      &nbsp;&nbsp;- <code>getBidPblancListInfoServcPPSSrch</code> 용역조회<br>
-      &nbsp;&nbsp;- <code>getBidPblancListInfoThngPPSSrch</code> 물품조회<br>
-      &nbsp;&nbsp;- <code>getBidPblancListInfoPrtcptPsblRgn</code> 참가가능지역정보조회<br>
-      &nbsp;&nbsp;- <code>getBidPblancListInfoLicenseLimit</code> 면허제한정보조회
+
+    <h4 class="sc">쓰는 순서</h4>
+    <div class="note" style="font-size:11.5px;line-height:1.9">
+      <b>①&nbsp;설정·수집</b> — 인증키를 넣고 조회기간을 고른 뒤 [실시간 수집]. 기간이 7일을 넘으면 알아서 나눠 받아옵니다.<br>
+      <b>②&nbsp;공고목록</b> — <span style="background:#e4f6ea;padding:0 4px;border-left:4px solid #1b7a43"><b>초록 = 적격</b></span>
+      <span style="background:#fdf5e0;padding:0 4px;border-left:4px solid #b0820a"><b>노랑 = 조건부</b></span>
+      <span style="background:#f7f8f9;padding:0 4px;border-left:4px solid #c2c9d0;color:#8a939b">회색 = 부적격</span>
+      · 관심 건을 체크해 두면 실장님께 보낼 수 있습니다.<br>
+      <b>③&nbsp;적격판정</b> — 항목별 판정 근거와 투찰 하한금액 확인, 검토 의견 작성. [판정패널 접기]로 목록을 넓게 볼 수 있습니다.<br>
+      <b>④&nbsp;기업정보</b> — 판정 기준값(시평액·실적·소재지·업종) 수정 후 [재판정].<br>
+      <b>⑤&nbsp;투찰분석</b> — 지금까지의 투찰 사정률과 실제 낙찰 사정률을 겹쳐 보고, 갭·월별 정확도·이력을 확인합니다.<br>
+      <b>⑥&nbsp;현황</b> — 금액구간·기관별 분포.
     </div>
-    <h4 class="sc">3. 사용법 및 활용 시나리오</h4>
-    <div class="note">
-      ① <b>설정·수집</b>에서 인증키 입력 → 조회기간·업무구분·수집모드 선택 → [실시간 수집 및 적격판정 실행]<br>
-      &nbsp;&nbsp;· <b>정밀모드</b>: 공사·용역은 <code>indstrytyNm=정보통신공사업</code>, 물품은 자사 보유 품목코드
-      <code>dtilPrdctClsfcNo</code> 3종으로 API에 조건을 지정해 조회 (실측 10,867건 → 533건, 95% 절감)<br>
-      &nbsp;&nbsp;· 조회기간이 7일을 넘으면 조달청 제한에 맞춰 7일 단위로 자동 분할 호출<br>
-      ② <b>공고목록</b>에서 판정결과(적격/조건부/부적격)·지역·금액으로 필터링<br>
-      ③ 행 클릭 → <b>적격판정</b> 탭에서 5개 항목별 판정 근거 확인 → 나라장터 원문 공고 열람<br>
-      ④ <b>통계</b>에서 금액구간·기관별 분포 확인 후 담당자 분담<br>
-      ⑤ [CSV 내보내기]로 검토결과를 선임과 공유
+
+    <h4 class="sc">실장님과 주고받기</h4>
+    <div class="note" style="font-size:11.5px;line-height:1.9">
+      공고목록에서 관심 건을 체크 → <b>[선택 공고 검토요청 링크 생성]</b> → 카카오톡·메일에 붙여넣어 전달합니다.
+      링크를 받은 분은 판정 근거를 그대로 보면서 공고별로 <b>상태(진행/보류/반려)와 의견</b>을 남기고,
+      <b>[회신 링크 생성]</b>으로 되돌려 보냅니다. 의견은 작성자·시각과 함께 스레드로 쌓입니다.
+      별도 서버 없이 링크만으로 오가므로 사내 자료가 외부로 나가지 않습니다.
     </div>
-    <h4 class="sc">4. 기술 구성</h4>
-    <div class="note">
-      · 빌드 프레임워크 없음 — HTML + CSS + Vanilla JS 단일 파일(index.html)<br>
-      · 모든 연산(판정·집계·필터)은 <b>클라이언트 PC 내부</b>에서 수행 — 서버 전송 없음<br>
-      · 인증키는 브라우저 localStorage에만 저장 — 외부 유출 없음<br>
-      · 배포 : GitHub Pages (정적 호스팅)
+
+    <h4 class="sc">판정 기준</h4>
+    <div class="note" style="font-size:11.5px;line-height:1.9">
+      ① 지역제한(참가가능지역) · ② 업종·면허 · ③ 지역의무공동도급 · ④ 시공능력액 · ⑤ 3년 실적 · ⑥ 낙찰방법 · ⑦ 투찰마감<br>
+      모두 충족하면 <b>적격</b>, 하나라도 확인이 필요하면 <b>조건부</b>, 명백히 참가 불가면 <b>부적격</b>입니다.
     </div>
-    <h4 class="sc">5. 유의사항</h4>
-    <div class="note">
-      · 본 시스템의 판정은 <b>참가자격 1차 스크리닝</b>이며 법적 효력이 없습니다. 최종 투찰 전 반드시 공고문 원문의
-      적격심사 세부기준·면허요건·지역제한을 확인하십시오.<br>
-      · 2026.11.10 조달청 정책변경으로 OpenAPI 조회기간이 7일로 제한되었습니다.
+
+    <div class="note" style="margin-top:10px;padding:7px;background:#fdf4f4;border:1px solid #d9a5a5">
+      <b>본 판정은 참가자격 1차 스크리닝이며 법적 효력이 없습니다.</b>
+      투찰 전 반드시 공고문 원문의 적격심사 세부기준·면허요건·지역제한·공동도급 조건을 확인하십시오.
+      사정률 산출값은 과거 이력에 근거한 참고치이며, 복수예비가격 추첨으로 실제 예정가격은 달라집니다.
+    </div>
+
+    <div class="note" style="margin-top:8px;color:#78828c;font-size:10.5px">
+      데이터 : 조달청_나라장터 입찰공고정보서비스 (공공데이터포털 OpenAPI) ·
+      모든 연산은 사용자 PC 내부에서 수행되며 인증키·검토내용은 외부로 전송되지 않습니다.
     </div>
   </div>
 </div>
@@ -510,6 +600,32 @@ let RAW = [];      // 수집 원본
 let VIEW = [];     // 필터 결과
 let SELECTED = null;
 let FILTER = { grade:'all', rgnOnly:false };
+
+/* ---------- 한영 투찰 이력 DB (실제 데이터 123건) ---------- */
+const BIDDB=[["2026-11-20","경상공업고등학교 공간재구조화사업 본관,신관 리모델링 정보통신공사",100.393,100.1849,575982000,"지역(대구) ±3 / 정보통신공사"],["2026-11-20","’26년 침산S/S 무인보안시스템 보강공사",99.8233,100.2079,257192075,"지역(대구) ±2 / 정보통신공사"],["2026-11-19","대구수창초등학교 모듈러교실 설치 인입 정보통신공사",101.4251,100.137,52195000,"지역(대구) ±3 / 정보통신공사"],["2026-11-19","비슬산 유스호스텔 증축공사(통신)",99.377,100.366,160885000,"지역(대구) ±3 / 정보통신공사"],["2026-11-12","대구공업고등학교 자동차실습장 공간재구조화사업 개축 정보통신공사(장기계속)",100.0685,99.673,296835000,"지역(대구) ±3 / 정보통신공사"],["2026-11-10","26-N-00부대 사령부 송신소 신축 통신공사(3138) ",100.6462,99.723,1672367640,"전국 ±2 / 정보통신공사"],["2026-11-10","2026년 하반기 다목적 CCTV 설치공사",100.1088,100.9005,75653000,"지역(대구) ±3 / 정보통신공사"],["2026-11-06","대구농업마이스터고등학교 모듈러 임시교실(임차) 기반 정보통신공사",99.586,100.8205,95964000,"지역(대구) ±3 / 정보통신공사"],["2026-11-04","현풍백년도깨비시장 아케이드 정보통신공사",100.5138,99.5671,69828000,"지역(대구) ±3 / 정보통신공사"],["2026-11-03","154kV 논공S/S ESS 구내통신설비 시설공사 ",98.7159,100.2249,99302500,"지역(대구) ±2 / 정보통신공사"],["2026-10-27","방촌동 행정복지센터 신축공사(통신)",100.3633,99.3085,265309000,"지역(대구) ±3 / 정보통신공사"],["2026-10-22","2026년 일반국토 비탈면 IoT 계측시스템 보수(교체) 공사",99.6915,99.2829,4470203000,"전국 ±2 / 정보통신공사"],["2026-10-21","2026년 CCTV 재정비사업",100.1778,100.7087,69853000,"지역(대구) ±3 / 정보통신공사"],["2026-10-20","[긴급]2026년 수도권본부 가변속도제한 연동형 과속단속시스템 설치공사",100.2645,100.538,1151645000,""],["2026-10-16","행정중심복합도시 향토유물박물관 정보통신공사 통합배선반 제작 및 설치",101.0405,100.5643,139647000,""],["2026-10-12","대경 정보보호 클러스터 앵커시설 구축 통신공사",99.4658,100.3765,71009000,""],["2026-10-12","2026년도 정보통신설비 정비공사",99.821,100.164,125129116,""],["2026-10-08","군위 세대아우름 워케이션 조성사업 통신공사",99.243,99.487,196140000,""],["2026-10-08","26년 무인보안시스템 보강공사(논공,고령)",100.0812,99.8887,311070024,""],["2026-10-07","극한소재 실증연구 기반조성사업 통신공사",99.3048,100.366,1487717000,""],["2026-10-01","생활관 증축공사(통신) 관급자재(통합배선반)",100.3899,99.9706,67266000,""],["2026-09-29","동해안#2 변환소 전력통신공사",100.01,99.3475,3033580000,""],["2026-09-22","경강선 및 서울교외선 외 1개사업 철도통합무선망(LTE-R) 개량 기타공사",99.8076,99.8885,8790637000,""],["2026-09-18","중구 시니어클럽 건립공사(통신)",99.302,100.1895,222284000,""],["2026-09-16","방사선종양학과 리모델링 공사(통신)(긴급)",100.4553,100.1318,126427451,""],["2026-09-15","정선선 외 1개노선 철도통합무선망(LTE-R) 개량 기타공사",99.2892,99.6895,9444452000,""],["2026-09-10","심해과학연구센터 CCTV 구매 설치",100.0421,100.4774,35090000,""],["2026-09-08","26-A-00부대 통신공사(1245)",98.7133,100.4799,1405634310,""],["2026-09-08","26-A-00부대 통신공사(1257)",100.0542,100.4795,1141633330,""],["2026-09-08","탄광문화공원 안전강화를 위한 CCTV 설치",100.456,100.5333,123731370,""],["2026-09-04","어린이보호구역 CCTV 인프라 강화(월배권역) 공사",99.052,100.1895,117044480,""],["2026-09-04","어린이보호구역 CCTV 인프라 강화(두류,송현권) 공사",100.2276,100.1865,81872000,""],["2026-09-04","어린이보호구역 CCTV 인프라 강화(성서권역) 공사",99.7778,100.1285,106601000,""],["2026-09-02","성서 1,2차 산업단지 재생사업 주차장 조성(E필지) 정보통신공사",99.4443,100.455,147950000,""],["2026-09-01","2026년 대구본부 AMI 통신망 보강공사(2권역_단가)",100.1847,100.1495,3485182,""],["2026-08-28","경부고속선 광명역 등 14개소 구내 광케이블 개량공사",99.8665,100.4294,401863000,""],["2026-08-28","이천동 행정복지센터 건립 통신공사",99.9713,99.4955,182534000,""],["2026-08-27","현풍중학교 20동(태아관) 체육관 전면보수사업(통신) 수의계약 안내공고",100.1746,100.9818,57442000,""],["2026-08-26","26-M-K 통신공사(3096)",99.4802,100.5774,2160818620,""],["2026-08-24","호산중·고등학교 통합운영학교 조성 정보통신공사(장기계속)",99.4381,100.3019,78342000,""],["2026-08-21","26년 경기본부 AMI 통신망 보강공사(단가공사)",98.8655,100.1578,3485172,""],["2026-08-21","중앙전파관리소 증축 정보통신공사 ",99.7785,100.3078,1587344661,""],["2026-08-21","2026년 배전자동화용 자가 광케이블 신·이설 공사",100.1131,100.3479,1351476775,""],["2026-08-20","HIP 1층 외래 공간 재배치 공사(통신)",99.45,100.7983,1093340920,""],["2026-08-20","119특수구조대 이전 개보수 공사(통신)",99.9388,100.587,246222000,""],["2026-08-20","26년 AMI 통신망 보강공사(단가)_순천권",99.6555,100.1475,3485659,""],["2026-08-19","하이브리드 수술실 구축공사(통신)",99.3408,100.218,124418627,""],["2026-08-05","군위군 아이사랑키움터 건립 정보통신공사 ",100.223,100.327,309978000,""],["2026-08-04","2026년 신천대로 지하차도 진입차단시설 CCTV 설치공사",99.7948,100.763,797269000,""],["2026-08-04","신부평 BTB 변환소 전력통신공사(통합) ",99.8361,100.146,1388046000,""],["2026-07-29","하빈 파크골프장 조성 정보통신공사",99.4714,100.1764,50589000,""],["2026-07-29","2026년 대구경북본부 ITS기반시설 통신 공사",99.3885,100.229,102783000,""],["2026-07-24","북성 공영주차장 추가 공작물 축조공사(통신) 전자견적 제출안내 공고",99.7321,100.2155,76868000,""],["2026-07-23","인천영종 A-62BL 아파트 정보통신공사 11공구 ",100.2964,100.6661,9355743000,""],["2026-07-23","대구신천초등학교 강당증축 및 기타 정보통신공사(장기계속)(긴급) ",99.0985,100.742,127083000,""],["2026-07-23","CICU_SICU 중환자실 리모델링 공사(통신)(긴급) ",99.83,100.5349,140586274,""],["2026-07-22","154kV 자인-시지S/S 광케이블 시설공사 ",100.2451,100.347,256422100,""],["2026-07-22"," 한국법무보호복지공단 대구지부 리모델링 공사(통신) ",99.6048,100.1435,312191000,""],["2026-07-22","대구달서초등학교 공간재구조화 교사동 리모델링 정보통신공사(장기계속)(재공고) ",99.4758,100.6725,420563000,""],["2026-07-21","대구국제사격장 장애인편의시설 등 시설개선사업 정보통신공사 ",100.8295,100.258,256947000,""],["2026-07-21","대구덕인초등학교 환경개선 및 양궁장 증축 정보통신공사",101.0713,100.6273,138930000,""],["2026-07-16","여성문화복지센터 강당 리모델링공사(통신)",101.1761,100.3073,42300000,""],["2026-07-14","26-F-00부대 신영통신공사(4030)",100.3008,100.5475,4570481370,""],["2026-07-10","대구동도초등학교 외 2교(신성초, 사월초) 환경개선 정보통신공사",100.0276,100.7426,54329000,""],["2026-07-09","2026년 노후 공공임대 9-1권역 리모델링공사(정보통신) ",99.3928,100.5304,1991726000,""],["2026-07-09","2026년 노후 공공임대 9-2권역 리모델링공사(정보통신)",99.2995,100.4159,2056483000,""],["2026-07-09","대구남산초등학교 연결복도 증축 및 기타 정보통신공사",100.6272,100.4284,35698000,""],["2026-06-30","수도권고속철도 수서역 증축 외 1개사업 통신설비 개량공사",100.4934,100.0802,1907900000,""],["2026-06-26","대구열차승무사업소 이전에 따른 통신공사",99.6486,100.3395,82462200,""],["2026-06-24","00부대 신교대대 교육생 생활관 B동 개수 통신공사",99.9387,100.7421,269029411,""],["2026-06-24","이현삼거리 서편 지하공영주차장 조성 정보통신공사",100.529,100.058,309798000,""],["2026-06-24","경부선 진량 하이패스IC ITS지장물 이설 공사",99.6655,100.3488,202235000,""],["2026-06-23","관음더하모니센터(공영주차장)&행정복지센터 건립공사(통신)입찰공고(긴급) ",98.905,100.9416,736825527,""],["2026-06-18","대구소년원 생활관 대체시설 조성 리모델링 공사(통신)",100.0113,100.2895,48686000,""],["2026-06-17","26-F-00부대 통신전자장비 이전 통신공사(4012)",100.9713,99.7496,2545043130,""],["2026-06-16","대구유아교육진흥원 분원 설립 정보통신공사",101.811,100.343,579920000,""],["2026-06-15","2026년 대구경북본부 CCTV,VMS,LCS 통합설치공사",100.165,99.9205,374180000,""],["2026-06-10","대구구지초등학교 리모델링 정보통신공사",99.4284,100.343,52283000,""],["2026-06-08","2026년 수도권본부 VMS 및 CCTV 설치공사",100.5293,100.8083,1582535000,""],["2026-06-04","재해예방계측기 통신설비공사(1공구-신사저수지 등)",100.3348,99.7863,286000000,""],["2026-06-04","재해예방계측기 통신설비공사(2공구-구천저수지 등)",101.0508,99.7863,264000000,""],["2026-06-04","재해예방계측기 통신설비공사(5공구-두곡저수지 등)",99.6528,99.7863,254000000,""],["2026-06-04","재해예방계측기 통신설비공사(9공구-백학저수지 등)",99.8133,99.7866,264000000,""],["2026-06-04","재해예방계측기 통신설비공사(10공구-홍소저수지 등)",100.1253,99.7863,254000000,""],["2026-06-04","재해예방계측기 통신설비공사(12공구-백곡저수지 등)",100.0555,99.7867,272000000,""],["2026-06-01","달성 화물자동차 공영차고지 자가망 이설 공사",100.4016,99.6758,78735800,""],["2026-05-29","26-A-00부대 통신공사(1081)",100.7029,100.3532,475388230,""],["2026-05-29","서대문은평지사 이전 배전계통 자가 광통신망 보강공사",100.718,100.2577,1478337300,""],["2026-05-28","군위군 보훈회관 건립사업 통신공사",101.3365,99.5375,101122000,""],["2026-05-27","26년 아파트 1동 노후시설 개선 통신공사",99.2283,100.8367,51578430,""],["2026-05-26","26년 24동 전면 개수 통신공사",100.4338,100.3444,102747050,""],["2026-05-22","운영실 감시제어시스템 개체",99.425,100.6341,39171000,""],["2026-05-22","남양주진접2 스마트도시 정보통신공사",99.6861,99.0044,8013643000,""],["2026-05-21","경부선 대구역 화장실 비상통화장치 개량공사",100.2241,100.1283,59760000,""],["2026-05-20","군산 신시 A-1BL 아파트 정보통신공사",100.1416,100.0029,6841358000,""],["2026-05-19","발전설비감시용 CCTV 및 보안설비 구축",99.6388,98.0286,251064000,""],["2026-05-19","의령군 일자리연계형 지원주택 통신공사",98.871,100.1635,1675975184,""],["2026-05-13","수용거실문 잠금장치 및 인터컴 교체공사",99.256,99.9705,154690000,""],["2026-05-08","수질오염 통합방제센터 구축사업 정보통신공사",100.741,100.2385,1235989000,""],["2026-05-08","2026년 실시간 유량측정(한강·낙동강) 정보통신공사",98.863,100.6863,1103470000,""],["2026-05-04","2026년 다목적 CCTV 설치공사",99.411,99.9126,236390000,""],["2026-05-04","2026년 주민참여예산 CCTV 설치공사",100.5928,99.7225,146413000,""],["2026-04-30","26년 23동 군수사 간부숙소 보수 통신공사",100.6722,100.3099,162552940,""],["2026-04-29","정보통신공제조합 세종회관 신축사업 정보통신공사",99.5849,100.624,2015750000,""],["2026-04-29","2026년 실시간 유량측정(금강·영산강) 정보통신공사",100.5343,100.1977,908420000,""],["2026-04-28","26년 주거시설 개선(28동) 통신공사",100.8163,100.2482,136879000,""],["2026-04-23","2026년 본선 통신케이블 개량(3·4호선) 정보통신공사",98.372,99.4347,7340710710,""],["2026-04-23","해양안개관측망 구축 공사",101.135,100.0836,850116000,""],["2026-04-23","2026년 본선 통신케이블 개량(2호선) 정보통신공사",99.16,100.4406,3125285680,""],["2026-04-21","함양울산선 VMS·CCTV 통합설치(1~3공구)",100.228,100.1321,5071877000,""],["2026-04-21","함양울산선 VMS·CCTV 통합설치(4~6공구)",100.026,100.0651,4951659000,""],["2026-04-21","함양울산선 VMS·CCTV 통합설치(10~12공구)",99.577,99.6963,3458147000,""],["2026-04-21","세종포천선 VMS·CCTV 통합설치공사",100.735,99.8086,7094910000,""],["2026-04-21","함양울산선 VMS·CCTV 통합설치(7~9공구)",100.0699,99.7521,7114990000,""],["2026-04-09","26-N-00부대 기계실통신전자장비 이전 통신공사",100.203,99.9317,1922358820,""],["2026-04-02","논공S/S OPGW 연계 및 통신용 비금속광케이블 이설공사",99.589,100.0156,97813578,""],["2026-04-02","대구교육팔공산수련원 안전체험관 구축 정보통신공사",101.8698,100.3032,423276000,""],["2026-04-02","대구도시철도 1호선 서부정류장역 출입구 개선 통신공사",99.2475,100.1871,941330000,""],["2026-03-31","2026년 부산청 국도ITS 구축공사(1권역)",99.7488,99.7193,3710697000,""],["2026-03-27","2026년 부산청 국도ITS 이설 및 정비 통신공사",100.3053,100.6324,2952665000,""],["2026-03-17","26-N-00부대 작전지원시설 통신공사(3003)",100.741,100.5039,1968296070,""],["2026-03-17","엑스코 동관 3층 증축 통신공사",98.9245,100.1782,1381071000,""],["2026-03-17","금호강 하천조성 정보통신공사",100.0605,100.8575,944999000,""]];
+/* BIDDB 행: [일자, 공고명, 낙찰사정률, 한영투찰사정률, 기초금액, 계약유형]
+   갭(gap) = 낙찰 − 투찰.  음수 = 한영이 높게 씀(과대예측) / 양수 = 낮게 씀(과소예측) */
+function bidStats(){
+  const avg = a => a.reduce((x,y)=>x+y,0)/a.length;
+  const med = a => { const t=[...a].sort((x,y)=>x-y);      // 반드시 정렬 후 중앙값
+    return t.length%2 ? t[(t.length-1)/2] : (t[t.length/2-1]+t[t.length/2])/2; };
+  const win = BIDDB.map(r => r[2]);        // 낙찰사정률
+  const my  = BIDDB.map(r => r[3]);        // 한영 투찰사정률
+  const gap = BIDDB.map(r => r[2]-r[3]);   // 갭 = 낙찰 − 투찰 (음수면 한영이 높게 씀)
+  const ga  = avg(gap);
+  return {
+    n: BIDDB.length,
+    winAvg: avg(win), winMed: med(win),
+    myAvg : avg(my),  myMed : med(my),
+    bias  : med(my) - med(win),            // 양수 = 한영이 평소 높게 씀
+    gapAvg: ga, gapMed: med(gap),
+    sd: Math.sqrt(avg(gap.map(x=>(x-ga)**2))),
+    near15: gap.filter(x=>Math.abs(x)<=0.15).length,
+    near30: gap.filter(x=>Math.abs(x)<=0.30).length,
+    over : gap.filter(x=>x<0).length,      // 과대예측 (한영 > 낙찰)
+    under: gap.filter(x=>x>0).length       // 과소예측 (한영 < 낙찰)
+  };
+}
 
 /* ---------- 유틸 ---------- */
 const $ = s => document.querySelector(s);
@@ -1282,6 +1398,249 @@ function select(i){
   if(br) br.onclick = makeReplyLink;
 }
 
+
+/* ---------- 투찰분석 렌더 ---------- */
+let BD_SORT = {k:'0', dir:-1};     // 기본: 일자 내림차순
+let BD_ZOOM = null;                // 추이 차트 확대 구간
+let BD_FILT = 'all';
+
+function bdRows(){
+  const q = (V('#bdSrch')||'').trim();
+  let r = BIDDB.map(x => x.concat([x[2]-x[3]]));      // [6] = 갭
+  if(BD_FILT==='near')  r = r.filter(x=>Math.abs(x[6])<=0.15);
+  else if(BD_FILT==='over')  r = r.filter(x=>x[6]<-0.15);
+  else if(BD_FILT==='under') r = r.filter(x=>x[6]>0.15);
+  if(q) r = r.filter(x=>String(x[1]).includes(q));
+  const k = BD_SORT.k==='g' ? 6 : +BD_SORT.k;
+  r.sort((x,y)=>{
+    const a=x[k], b=y[k];
+    const c = (typeof a==='number'&&typeof b==='number') ? a-b : String(a).localeCompare(String(b));
+    return c*BD_SORT.dir;
+  });
+  return r;
+}
+
+function renderBid(){
+  const st = bidStats();
+  const f4 = n => n.toFixed(4);
+  const sign = n => (n>=0?'+':'') + n.toFixed(4);
+  const recent = BIDDB.slice(0,10).map(r=>r[2]-r[3]);
+  const recAvg = recent.reduce((a,b)=>a+b,0)/recent.length;
+
+  $('#bidTiles').innerHTML = `
+    <div class="tile"><div class="k">투찰 이력</div><div class="v">${st.n}</div><div class="s">건 (사정률 기록)</div></div>
+    <div class="tile blue"><div class="k">낙찰사정률 중심</div><div class="v" style="font-size:19px">${f4(st.winMed)}</div><div class="s">맞혀야 할 목표값</div></div>
+    <div class="tile ${st.bias>0?'hot':'green'}"><div class="k">한영 투찰 중심</div><div class="v" style="font-size:19px">${f4(st.myMed)}</div>
+      <div class="s">낙찰 대비 ${sign(st.bias)}%p ${st.bias>0?'높게 씀':'낮게 씀'}</div></div>
+    <div class="tile amber"><div class="k">근접 적중</div><div class="v">${st.near15}</div><div class="s">±0.15%p 이내 (${(st.near15/st.n*100).toFixed(1)}%)</div></div>
+    <div class="tile"><div class="k">과대 / 과소</div><div class="v" style="font-size:19px">${st.over} / ${st.under}</div><div class="s">표준편차 ${st.sd.toFixed(4)}</div></div>
+    <div class="tile ${Math.abs(recAvg)<Math.abs(st.gapAvg)?'green':'hot'}"><div class="k">최근 10건 평균갭</div>
+      <div class="v" style="font-size:19px">${sign(recAvg)}</div>
+      <div class="s">전체 ${sign(st.gapAvg)} 대비 ${Math.abs(recAvg)<Math.abs(st.gapAvg)?'개선':'악화'}</div></div>`;
+
+  renderChart();
+  renderHist();
+  renderMonth();
+  renderBidTable();
+}
+
+/* ===== 사정률 추이 — 드래그 확대 / 휠 축소 / 더블클릭 초기화 ===== */
+function chartBase(){
+  const lim = +V('#bdRange','60');
+  return (lim ? BIDDB.slice(0, lim) : BIDDB).slice().reverse();   // 과거→최근
+}
+function renderChart(){
+  const base = chartBase();
+  if(!BD_ZOOM || BD_ZOOM.e>=base.length) BD_ZOOM = {s:0, e:base.length-1};
+  const z = BD_ZOOM;
+  const rows = base.slice(z.s, z.e+1);
+  const zoomed = !(z.s===0 && z.e===base.length-1);
+
+  const H=250, PL=48, PR=12, PT=14, PB=26;
+  const ys = rows.flatMap(r=>[r[2],r[3]]);
+  let lo=Math.min(...ys), hi=Math.max(...ys);
+  const pad=(hi-lo)*0.08||0.2; lo-=pad; hi+=pad;
+  const X = i => PL + (rows.length<2 ? (1000-PL-PR)/2 : i*(1000-PL-PR)/(rows.length-1));
+  const Y = v => PT + (hi-v)/(hi-lo)*(H-PT-PB);
+  const line = k => rows.map((r,i)=>`${i?'L':'M'}${X(i).toFixed(1)},${Y(r[k]).toFixed(1)}`).join('');
+  const band = rows.map((r,i)=>`${i?'L':'M'}${X(i).toFixed(1)},${Y(r[2]).toFixed(1)}`).join('')
+    + rows.slice().reverse().map((r,i)=>`L${X(rows.length-1-i).toFixed(1)},${Y(r[3]).toFixed(1)}`).join('') + 'Z';
+
+  let grid=''; const step=(hi-lo)/4;
+  for(let i=0;i<=4;i++){ const v=lo+step*i;
+    grid += `<line x1="${PL}" y1="${Y(v).toFixed(1)}" x2="1000" y2="${Y(v).toFixed(1)}" stroke="#dde3e9"/>
+      <text x="${PL-6}" y="${(Y(v)+3.5).toFixed(1)}" font-size="11" fill="#44525f" text-anchor="end">${v.toFixed(2)}</text>`; }
+  const y100 = (lo<100&&hi>100) ? `<line x1="${PL}" y1="${Y(100).toFixed(1)}" x2="1000" y2="${Y(100).toFixed(1)}" stroke="#8d99a4" stroke-dasharray="5 3"/>` : '';
+
+  /* x축 날짜 눈금 (최대 7개) */
+  let xt='';
+  const nTick = Math.min(7, rows.length);
+  for(let t=0;t<nTick;t++){
+    const i = Math.round(t*(rows.length-1)/Math.max(1,nTick-1));
+    xt += `<text x="${X(i).toFixed(1)}" y="${H-8}" font-size="10" fill="#5a6b7c" text-anchor="middle">${rows[i][0].slice(5)}</text>`;
+  }
+
+  $('#bdChart').innerHTML =
+    `<div style="position:relative">
+      <svg id="bdSvg" viewBox="0 0 1000 ${H}" preserveAspectRatio="none"
+           style="width:100%;height:${H}px;background:#fff;border:1px solid #9aa2aa;cursor:crosshair;display:block">
+        ${grid}${y100}
+        <path d="${band}" fill="#d8e4ef" opacity=".8"/>
+        <path d="${line(2)}" fill="none" stroke="#1b4f8a" stroke-width="2"/>
+        <path d="${line(3)}" fill="none" stroke="#c0392b" stroke-width="1.8"/>
+        ${rows.map((r,i)=>{const g=r[2]-r[3], near=Math.abs(g)<=0.15;
+          return `<circle cx="${X(i).toFixed(1)}" cy="${Y(r[2]).toFixed(1)}" r="${near?3.6:2.3}"
+            fill="${near?'#c99400':'#1b4f8a'}"><title>${esc(r[0])}  ${esc(r[1])}
+낙찰 ${r[2].toFixed(4)} / 한영 ${r[3].toFixed(4)} / 갭 ${(g>=0?'+':'')+g.toFixed(4)}%p</title></circle>`;}).join('')}
+        ${xt}
+        <rect id="bdSel" x="0" y="${PT}" width="0" height="${H-PT-PB}" fill="#2c4f80" opacity=".18" style="display:none"/>
+      </svg>
+      <div style="position:absolute;top:3px;right:6px;display:flex;gap:4px;align-items:center">
+        ${zoomed?`<span class="sb" style="background:#fff6cc">${rows[0][0]} ~ ${rows[rows.length-1][0]} · ${rows.length}건</span>
+          <button class="btn g" id="bdZoomOut" style="padding:1px 8px;font-size:11px">전체 보기</button>`:''}
+      </div>
+    </div>`;
+
+  const svg = $('#bdSvg');
+  if(svg){
+    const toIdx = clientX => {
+      const r = svg.getBoundingClientRect();
+      const sx = (clientX - r.left) / r.width * 1000;
+      const t = (sx - PL) / (1000 - PL - PR) * (rows.length - 1);
+      return Math.max(0, Math.min(rows.length-1, Math.round(t)));
+    };
+    let dragFrom = null;
+    svg.onmousedown = e => { dragFrom = toIdx(e.clientX); e.preventDefault(); };
+    svg.onmousemove = e => {
+      if(dragFrom===null) return;
+      const cur = toIdx(e.clientX);
+      const x1 = X(Math.min(dragFrom,cur)), x2 = X(Math.max(dragFrom,cur));
+      const sel = $('#bdSel');
+      if(sel){ sel.setAttribute('x', x1.toFixed(1));
+               sel.setAttribute('width', Math.max(1,x2-x1).toFixed(1));
+               sel.style.display='block'; }
+    };
+    svg.onmouseup = e => {
+      if(dragFrom===null) return;
+      const cur = toIdx(e.clientX);
+      const lo2 = Math.min(dragFrom,cur), hi2 = Math.max(dragFrom,cur);
+      dragFrom = null;
+      if(hi2-lo2 >= 2){ BD_ZOOM = {s: z.s+lo2, e: z.s+hi2}; renderChart(); }
+      else { const sel=$('#bdSel'); if(sel) sel.style.display='none'; }
+    };
+    svg.onmouseleave = () => { dragFrom=null; const sel=$('#bdSel'); if(sel) sel.style.display='none'; };
+    svg.ondblclick = () => { BD_ZOOM=null; renderChart(); };
+    svg.onwheel = e => {
+      e.preventDefault();
+      const span = z.e - z.s, mid = Math.round((z.s+z.e)/2);
+      const next = e.deltaY>0 ? Math.round(span*1.4) : Math.round(span/1.4);
+      if(next>=2){
+        const half = Math.round(next/2);
+        BD_ZOOM = { s: Math.max(0, mid-half), e: Math.min(base.length-1, mid+half) };
+        if(BD_ZOOM.e-BD_ZOOM.s >= base.length-1) BD_ZOOM = null;
+        renderChart();
+      }
+    };
+  }
+  ON('#bdZoomOut','onclick',()=>{ BD_ZOOM=null; renderChart(); });
+}
+
+/* ===== 갭 분포 — 0.5%p 균등 구간, 라벨 명확히 ===== */
+function renderHist(){
+  const gaps = BIDDB.map(r=>r[2]-r[3]);
+  const bins = [
+    {lo:-99,  hi:-2.0, t:'-2.0 이하'},
+    {lo:-2.0, hi:-1.5, t:'-2.0 ~ -1.5'},
+    {lo:-1.5, hi:-1.0, t:'-1.5 ~ -1.0'},
+    {lo:-1.0, hi:-0.5, t:'-1.0 ~ -0.5'},
+    {lo:-0.5, hi: 0.0, t:'-0.5 ~ 0'},
+    {lo: 0.0, hi: 0.5, t:'0 ~ +0.5'},
+    {lo: 0.5, hi: 1.0, t:'+0.5 ~ +1.0'},
+    {lo: 1.0, hi: 1.5, t:'+1.0 ~ +1.5'},
+    {lo: 1.5, hi: 2.0, t:'+1.5 ~ +2.0'},
+    {lo: 2.0, hi: 99,  t:'+2.0 이상'}
+  ];
+  const cnt = bins.map(b => gaps.filter(g => g>b.lo && g<=b.hi).length);
+  const mx = Math.max(1, ...cnt);
+  $('#bdHist').innerHTML =
+    `<div class="hist" style="height:150px">` + bins.map((b,i)=>{
+      const neg = b.hi<=0;
+      return `<div class="c" title="${b.t} %p : ${cnt[i]}건">
+        <span class="cn">${cnt[i]||''}</span>
+        <div class="b" style="height:${Math.round(cnt[i]/mx*100)}%;background:${
+          neg?'linear-gradient(180deg,#e07b6a,#b03030)':'linear-gradient(180deg,#6aab84,#2e8b57)'}"></div>
+        <span class="cp" style="font-size:9px;line-height:1.25">${b.t.replace(' ~ ','<br>~ ')}</span></div>`;
+    }).join('') + `</div>
+    <div style="display:flex;justify-content:space-between;font-size:10.5px;font-weight:bold;padding:3px 2px 0">
+      <span style="color:#b03030">◀ 한영이 높게 씀 (과대)</span>
+      <span style="color:#2e8b57">낮게 씀 (과소) ▶</span>
+    </div>`;
+}
+
+/* ===== 월별 평균 갭 — 가로 막대 ===== */
+function renderMonth(){
+  const mo = {};
+  BIDDB.forEach(r => { const k=r[0].slice(0,7); (mo[k]=mo[k]||[]).push(r[2]-r[3]); });
+  const keys = Object.keys(mo).sort().reverse();
+  const mAbs = Math.max(0.3, ...keys.map(k => Math.abs(mo[k].reduce((a,b)=>a+b,0)/mo[k].length)));
+  $('#bdMonth').innerHTML =
+    `<div style="background:#fff;border:1px solid #9aa2aa;padding:5px 6px">
+      <div style="display:flex;font-size:10px;font-weight:bold;color:#5a6b7c;padding-bottom:3px;border-bottom:1px solid #dde3e9">
+        <span style="width:52px">월</span><span style="width:30px;text-align:right">건수</span>
+        <span style="flex:1;text-align:center">◀ 높게 씀 │ 낮게 씀 ▶</span>
+        <span style="width:58px;text-align:right">평균갭</span></div>
+      ${keys.map(k=>{
+        const v = mo[k].reduce((a,b)=>a+b,0)/mo[k].length;
+        const w = Math.abs(v)/mAbs*48;
+        const pos = v>=0;
+        return `<div style="display:flex;align-items:center;padding:2px 0;font-size:11px">
+          <span style="width:52px;font-weight:bold;color:#24405f">${k.slice(2)}</span>
+          <span style="width:30px;text-align:right;color:#6b747d">${mo[k].length}</span>
+          <span style="flex:1;position:relative;height:14px;margin:0 4px">
+            <i style="position:absolute;left:50%;top:0;bottom:0;width:1px;background:#9aa2aa"></i>
+            <i style="position:absolute;top:1px;bottom:1px;${pos?`left:50%`:`right:50%`};
+               width:${w.toFixed(1)}%;background:${pos?'#2e8b57':'#c0392b'}"></i>
+          </span>
+          <span style="width:58px;text-align:right;font-family:Consolas,monospace;font-weight:bold;
+            color:${pos?'#1b7a43':'#b03030'}">${(v>=0?'+':'')+v.toFixed(3)}</span>
+        </div>`;
+      }).join('')}
+    </div>`;
+}
+
+function setBidFilter(f){ BD_FILT = f; renderBidTable(); }
+
+function renderBidTable(){
+  const r = bdRows();
+  const maxG = Math.max(0.5, ...r.map(x=>Math.abs(x[6])));
+  $('#bdCnt').textContent = `${r.length} / ${BIDDB.length}건`;
+  $('#bdBody').innerHTML = r.length ? r.map(x=>{
+    const g=x[6], near=Math.abs(g)<=0.15;
+    const w=Math.min(50, Math.abs(g)/maxG*50);
+    const bar = g>=0
+      ? `<i style="left:50%;width:${w.toFixed(1)}%;background:#2e8b57"></i>`
+      : `<i style="right:50%;width:${w.toFixed(1)}%;background:#c0392b"></i>`;
+    return `<tr class="${near?'near':''}">
+      <td>${esc(x[0])}</td><td class="nm">${esc(x[1])}</td>
+      <td class="num">${x[2].toFixed(4)}</td><td class="num">${x[3].toFixed(4)}</td>
+      <td class="num ${g>=0?'gapP':'gapM'}">${(g>=0?'+':'')+g.toFixed(4)}</td>
+      <td><div class="gbar">${bar}<u></u></div></td>
+      <td class="num">${x[4]?won(x[4]):'—'}</td>
+      <td>${near?'<span class="tag t-wa">근접</span>':(g<0?'<span class="tag t-no">과대</span>':'<span class="tag t-ok">과소</span>')}</td>
+    </tr>`;
+  }).join('') : '<tr><td colspan="8" style="padding:18px;text-align:center;color:#6b747d">조건에 맞는 이력이 없습니다.</td></tr>';
+
+  $$('#s-bid th.srt').forEach(th=>{
+    const k=th.dataset.sk;
+    const base=th.textContent.replace(/[▾▴]/g,'').trim();
+    th.textContent = BD_SORT.k===k ? base+(BD_SORT.dir<0?' ▾':' ▴') : base;
+    th.onclick = ()=>{
+      if(BD_SORT.k===k) BD_SORT.dir*=-1; else { BD_SORT.k=k; BD_SORT.dir=(k==='1')?1:-1; }
+      renderBidTable();
+    };
+  });
+}
+
 /* ---------- 통계 ---------- */
 function renderStat(){
   const kws = $('#kw').value.split(',').map(s=>s.trim()).filter(Boolean);
@@ -1384,7 +1743,8 @@ function runDemo(){
 $$('.navbtn').forEach(n=>n.onclick=()=>{
   $$('.navbtn').forEach(x=>x.classList.remove('on')); n.classList.add('on');
   $$('.screen').forEach(s=>s.classList.remove('on'));
-  $('#s-'+n.dataset.s).classList.add('on');
+  const el = $('#s-'+n.dataset.s); if(el) el.classList.add('on');
+  if(n.dataset.s==='bid') renderBid();
 });
 $$('.chip[data-biz]').forEach(c=>c.onclick=()=>c.classList.toggle('on'));
 $$('.chip[data-fil]').forEach(c=>c.onclick=()=>{
@@ -1401,6 +1761,12 @@ $('#btnDemo').onclick  = runDemo;
 ON('#btnCsv','onclick',()=>exportCsv(false));
 ON('#btnStarCsv','onclick',()=>exportCsv(true));
 ON('#btnShare','onclick',makeShareLink);
+ON('#bdRange','onchange',()=>{ BD_ZOOM=null; renderBid(); });
+ON('#bdSrch','oninput',renderBidTable);
+$$('.chip[data-bf]').forEach(c=>c.onclick=()=>{
+  $$('.chip[data-bf]').forEach(x=>x.classList.remove('on'));
+  c.classList.add('on'); BD_FILT=c.dataset.bf; renderBidTable();
+});
 
 /* 수집모드 전환 */
 ON('#mode','onchange',()=>{
@@ -1427,24 +1793,17 @@ $$('.chip[data-days]').forEach(c=>c.onclick=()=>{
 /* 접기 — 접힌 쪽은 숨고, 남은 패널 헤더의 버튼으로 되돌린다 (버튼이 사라지지 않음) */
 function foldSync(){
   const sp = document.querySelector('#s-detail .split'); if(!sp) return;
-  const noR = sp.classList.contains('noR'), noL = sp.classList.contains('noL');
-  const d=$('#tglDetail'), l=$('#tglList');
-  if(d) d.textContent = noR ? '판정패널 ◀' : '판정패널 ▶';
-  if(l) l.textContent = noL ? '목록 ▶'   : '◀ 목록';
-  if(noR) renderDList();          // 목록 전체폭 → 상세 컬럼까지 표시
+  const noR = sp.classList.contains('noR');
+  const d=$('#tglDetail');
+  if(d) d.textContent = noR ? '◀ 판정패널 펼치기' : '판정패널 접기 ▶';
+  renderDList();                  // 폭에 맞춰 컬럼 재구성
 }
 ON('#tglDetail','onclick',()=>{
   const sp = document.querySelector('#s-detail .split'); if(!sp) return;
-  sp.classList.remove('noL');
   sp.classList.toggle('noR');
   foldSync();
 });
-ON('#tglList','onclick',()=>{
-  const sp = document.querySelector('#s-detail .split'); if(!sp) return;
-  sp.classList.remove('noR');
-  sp.classList.toggle('noL');
-  foldSync();
-});
+
 $('#btnFil').onclick   = applyFilter;
 ON('#srch','onkeydown',e=>{ if(e.key==='Enter') applyFilter(); });
 ON('#btnRejudge','onclick',()=>{ if(RAW.length){ RAW.forEach(b=>b._j=judge(b)); applyFilter(); renderStat(); log('판정 파라미터 변경 — 재판정 완료'); } });
